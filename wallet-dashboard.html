@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>WalletOS — Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<style>
+  :root {
+    --bg: #0a0b0f;
+    --surface: #111318;
+    --surface2: #181c24;
+    --border: #1e2430;
+    --border2: #252d3a;
+    --accent: #00e5a0;
+    --accent2: #00b87a;
+    --accent-dim: rgba(0,229,160,0.08);
+    --accent-glow: rgba(0,229,160,0.18);
+    --red: #ff4d6a;
+    --red-dim: rgba(255,77,106,0.1);
+    --yellow: #f5c518;
+    --text: #e8eaf0;
+    --text2: #7a8499;
+    --text3: #4a5468;
+    --mono: 'Space Mono', monospace;
+    --sans: 'DM Sans', sans-serif;
+    --display: 'Syne', sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+  .app { display: flex; flex-direction: column; min-height: 100vh; }
+  .navbar {
+    display: flex; align-items: center; gap: 0;
+    padding: 0 24px; height: 52px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 100;
+  }
+  .nav-brand {
+    display: flex; align-items: center; gap: 10px;
+    padding-right: 20px;
+    border-right: 1px solid var(--border);
+    margin-right: 20px;
+  }
+  .nav-avatar {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), #0088ff);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700; font-family: var(--mono); color: #000;
+  }
+  .nav-name { font-family: var(--display); font-weight: 700; font-size: 14px; color: var(--text); }
+  .nav-badge {
+    background: var(--surface2); border: 1px solid var(--border2);
+    padding: 2px 7px; border-radius: 4px;
+    font-size: 10px; font-family: var(--mono); color: var(--text2);
+  }
+  .nav-links { display: flex; gap: 4px; flex: 1; }
+  .nav-link {
+    padding: 6px 14px; border-radius: 6px;
+    font-size: 13px; font-weight: 500; color: var(--text2);
+    cursor: pointer; transition: all 0.15s; border: none; background: none;
+    font-family: var(--sans);
+  }
+  .nav-link:hover { color: var(--text); background: var(--surface2); }
+  .nav-link.active { color: var(--accent); background: var(--accent-dim); }
+  .nav-search {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 6px 12px;
+    font-size: 13px; color: var(--text2); cursor: pointer;
+    min-width: 180px;
+  }
+  .nav-search input {
+    background: none; border: none; outline: none;
+    color: var(--text); font-size: 13px; font-family: var(--sans); width: 100%;
+  }
+  .nav-search input::placeholder { color: var(--text3); }
+  .main { display: flex; gap: 20px; padding: 20px 24px; flex: 1; }
+  .col-left { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+  .col-right { width: 340px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 20px; transition: border-color 0.2s;
+  }
+  .card:hover { border-color: var(--border2); }
+  .card-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 16px;
+  }
+  .card-title { font-family: var(--display); font-weight: 700; font-size: 15px; color: var(--text); }
+  .more-btn {
+    display: flex; gap: 3px; cursor: pointer; padding: 4px;
+    border-radius: 6px; border: none; background: none;
+    color: var(--text3); transition: color 0.15s;
+  }
+  .more-btn:hover { color: var(--text2); }
+  .more-btn span { width: 4px; height: 4px; border-radius: 50%; background: currentColor; display: block; }
+  .balance-label {
+    font-family: var(--display); font-size: 12px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 0.08em; color: var(--text2); margin-bottom: 8px;
+  }
+  .balance-amount {
+    font-family: var(--mono); font-size: 38px; font-weight: 700;
+    color: var(--text); line-height: 1; letter-spacing: -0.02em; margin-bottom: 6px;
+  }
+  .balance-amount span { color: var(--accent); }
+  .balance-change { font-size: 12px; color: var(--accent); font-family: var(--mono); margin-bottom: 20px; }
+  .action-btns { display: flex; gap: 10px; flex-wrap: wrap; }
+  .btn {
+    padding: 9px 18px; border-radius: 8px; font-size: 13px; font-weight: 500;
+    font-family: var(--display); cursor: pointer; border: none;
+    transition: all 0.15s; white-space: nowrap;
+  }
+  .btn-primary { background: var(--accent); color: #000; font-weight: 700; }
+  .btn-primary:hover { background: var(--accent2); transform: translateY(-1px); }
+  .btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border2); }
+  .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-outline { background: transparent; color: var(--text2); border: 1px solid var(--border2); }
+  .btn-outline:hover { border-color: var(--text2); color: var(--text); }
+  .stats-row { display: flex; gap: 12px; margin-top: 16px; }
+  .stat-item { flex: 1; }
+  .stat-label {
+    font-size: 11px; color: var(--text3); text-transform: uppercase;
+    letter-spacing: 0.06em; font-family: var(--mono); margin-bottom: 4px;
+  }
+  .stat-value { font-family: var(--mono); font-size: 18px; font-weight: 700; color: var(--text); margin-bottom: 2px; }
+  .stat-sub { font-size: 11px; color: var(--text2); }
+  .stat-divider { width: 1px; background: var(--border); }
+  .chart-container { height: 120px; position: relative; overflow: hidden; }
+  .chart-subtitle { font-size: 11px; color: var(--text3); margin-top: -10px; margin-bottom: 14px; }
+  .bar-chart { display: flex; align-items: flex-end; gap: 2px; height: 100%; width: 100%; }
+  .bar {
+    flex: 1; min-width: 3px; border-radius: 2px 2px 0 0;
+    background: var(--accent); transition: opacity 0.15s; cursor: pointer;
+  }
+  .bar:hover { opacity: 0.85; }
+  .bar.dim { background: var(--border2); }
+  .chart-labels {
+    display: flex; justify-content: space-between; margin-top: 8px;
+    font-size: 10px; color: var(--text3); font-family: var(--mono);
+  }
+  .accounts-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .account-card {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px; cursor: pointer; transition: all 0.15s;
+  }
+  .account-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+  .account-card-header {
+    display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 8px;
+  }
+  .account-name { font-size: 11px; color: var(--text2); font-weight: 500; }
+  .account-menu { display: flex; gap: 2px; cursor: pointer; }
+  .account-menu span { width: 3px; height: 3px; border-radius: 50%; background: var(--text3); display: block; }
+  .account-balance { font-family: var(--mono); font-size: 15px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+  .account-change { font-size: 10px; font-family: var(--mono); }
+  .account-change.pos { color: var(--accent); }
+  .account-change.neg { color: var(--red); }
+  .tx-list { display: flex; flex-direction: column; gap: 0; }
+  .tx-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 13px 0; border-bottom: 1px solid var(--border); transition: background 0.1s;
+  }
+  .tx-item:last-child { border-bottom: none; }
+  .tx-item:hover { background: var(--accent-dim); margin: 0 -20px; padding: 13px 20px; border-radius: 8px; }
+  .tx-left { display: flex; flex-direction: column; gap: 3px; }
+  .tx-label { font-size: 13px; font-weight: 500; color: var(--text); }
+  .tx-amount-row { display: flex; align-items: baseline; gap: 5px; }
+  .tx-amount { font-family: var(--mono); font-size: 17px; font-weight: 700; }
+  .tx-amount.pos { color: var(--accent); }
+  .tx-amount.neg { color: var(--red); }
+  .tx-currency { font-size: 11px; color: var(--text2); font-family: var(--mono); }
+  .tx-date { font-size: 11px; color: var(--text3); }
+  .tx-badge {
+    padding: 3px 10px; border-radius: 20px; font-size: 10px;
+    font-family: var(--mono); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+  }
+  .tx-badge.success { background: rgba(0,229,160,0.12); color: var(--accent); }
+  .tx-badge.pending { background: rgba(245,197,24,0.12); color: var(--yellow); }
+  .tx-badge.failed { background: var(--red-dim); color: var(--red); }
+  .modal-overlay {
+    position: fixed; inset: 0; z-index: 200;
+    background: rgba(0,0,0,0.7); backdrop-filter: blur(8px);
+    display: flex; align-items: center; justify-content: center; animation: fadeIn 0.2s;
+  }
+  .modal {
+    background: var(--surface); border: 1px solid var(--border2);
+    border-radius: 18px; padding: 28px; width: 100%; max-width: 420px;
+    animation: slideUp 0.25s; position: relative;
+  }
+  .modal-title { font-family: var(--display); font-size: 20px; font-weight: 800; color: var(--text); margin-bottom: 4px; }
+  .modal-sub { font-size: 13px; color: var(--text2); margin-bottom: 24px; }
+  .modal-close {
+    position: absolute; top: 20px; right: 20px;
+    width: 30px; height: 30px; border-radius: 50%;
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text2); cursor: pointer; font-size: 16px;
+    display: flex; align-items: center; justify-content: center; transition: all 0.15s;
+  }
+  .modal-close:hover { background: var(--border2); color: var(--text); }
+  .form-group { margin-bottom: 16px; }
+  .form-label {
+    display: block; font-size: 11px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 0.06em; color: var(--text2);
+    margin-bottom: 7px; font-family: var(--mono);
+  }
+  .form-input {
+    width: 100%; background: var(--surface2); border: 1px solid var(--border2);
+    border-radius: 9px; padding: 11px 14px;
+    color: var(--text); font-size: 14px; font-family: var(--sans); outline: none; transition: border-color 0.15s;
+  }
+  .form-input:focus { border-color: var(--accent); }
+  .form-input::placeholder { color: var(--text3); }
+  .form-row { display: flex; gap: 12px; }
+  .form-row .form-group { flex: 1; }
+  .modal-footer { display: flex; gap: 10px; margin-top: 24px; }
+  .modal-footer .btn { flex: 1; justify-content: center; display: flex; align-items: center; }
+  .toast-container {
+    position: fixed; bottom: 24px; right: 24px; z-index: 300;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .toast {
+    background: var(--surface); border: 1px solid var(--border2);
+    border-radius: 10px; padding: 12px 16px;
+    display: flex; align-items: center; gap: 10px;
+    font-size: 13px; color: var(--text); animation: slideInRight 0.3s; min-width: 240px;
+  }
+  .toast.success { border-left: 3px solid var(--accent); }
+  .toast.error { border-left: 3px solid var(--red); }
+  .toast-icon { font-size: 16px; }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes slideInRight { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
+  .empty-state { text-align: center; padding: 32px 20px; color: var(--text3); font-size: 13px; }
+  .empty-state-icon { font-size: 32px; margin-bottom: 8px; opacity: 0.4; }
+  .form-select {
+    width: 100%; background: var(--surface2); border: 1px solid var(--border2);
+    border-radius: 9px; padding: 11px 14px;
+    color: var(--text); font-size: 14px; font-family: var(--sans); outline: none;
+    transition: border-color 0.15s; appearance: none; cursor: pointer;
+  }
+  .form-select:focus { border-color: var(--accent); }
+  option { background: var(--surface2); }
+  .amount-prefix {
+    font-family: var(--mono); font-size: 22px; color: var(--text3);
+    position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+  }
+  .form-input.with-prefix { padding-left: 28px; font-size: 18px; font-family: var(--mono); }
+  .input-wrap { position: relative; }
+  @media (max-width: 900px) {
+    .main { flex-direction: column; padding: 16px; }
+    .col-right { width: 100%; }
+    .accounts-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 600px) {
+    .navbar { padding: 0 16px; gap: 8px; }
+    .nav-search { min-width: 120px; }
+    .balance-amount { font-size: 28px; }
+  }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect } = React;
+
+// ── API base URL ──────────────────────────────────────────────
+const API = 'http://localhost:5000/api';
+
+// ── Fallback initial state (shown before API loads) ───────────
+const INITIAL_STATE = {
+  wallet: { totalBalance: 45231.89, referralBalance: 2362, bonusBalance: 2362, currency: 'USD' },
+  bankAccounts: [
+    { id: 'b1', name: 'Citi Bank',     balance: 5000000, change: 125,   type: 'savings' },
+    { id: 'b2', name: 'Barclays Bank', balance: 120353,  change: 125,   type: 'current' },
+    { id: 'b3', name: 'Axis Bank',     balance: 110353,  change: 125,   type: 'savings' },
+    { id: 'b4', name: 'Barclays Bank', balance: 110353,  change: -1222, type: 'current' },
+  ],
+  walletAccounts: [
+    { id: 'w1', name: 'Wallet A',      balance: 10000, change: 125 },
+    { id: 'w2', name: 'Wallet B',      balance: 5000,  change: 125 },
+    { id: 'w3', name: 'Wallet C',      balance: 5000,  change: 125 },
+    { id: 'w4', name: 'Barclays Bank', balance: 5000,  change: 125 },
+  ],
+  transactions: [
+    { id: 't1', type: 'deposit',    label: 'Added to Wallet 1', amount: 21282, currency: 'GBP', date: '2025-05-22T18:35:00Z', status: 'success' },
+    { id: 't2', type: 'withdrawal', label: 'Withdrawn',         amount: 15750, currency: 'USD', date: '2025-06-10T21:13:00Z', status: 'success' },
+    { id: 't3', type: 'deposit',    label: 'Added to Wallet 2', amount: 7500,  currency: 'EUR', date: '2025-07-01T11:03:00Z', status: 'success' },
+    { id: 't4', type: 'withdrawal', label: 'Withdrawn',         amount: 3200,  currency: 'USD', date: '2025-07-05T09:20:00Z', status: 'pending' },
+    { id: 't5', type: 'deposit',    label: 'Bonus Credit',      amount: 9800,  currency: 'USD', date: '2025-07-08T14:45:00Z', status: 'success' },
+  ],
+  chartData: Array.from({ length: 60 }, (_, i) => {
+    const base = 30000 + Math.sin(i * 0.2) * 8000 + i * 200;
+    return { date: `Apr ${Math.floor(i/2)+1}`, value: base + (Math.random() - 0.3) * 4000 };
+  }),
+};
+
+// ── Helpers ───────────────────────────────────────────────────
+const fmt = (n, currency = 'USD') =>
+  new Intl.NumberFormat('en-US', { style: 'currency', currency, maximumFractionDigits: 0 }).format(n);
+
+const fmtDate = (iso) => {
+  const d = new Date(iso);
+  return `${d.toLocaleString('default',{month:'long'})} ${d.getDate()}, ${d.getFullYear()}, ${d.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'})}`;
+};
+
+const uid = () => Math.random().toString(36).slice(2, 10);
+
+const fmtCompact = (n) => {
+  if (n >= 1e6) return (n/1e6).toFixed(1) + 'M';
+  if (n >= 1e3) return (n/1e3).toFixed(0) + 'K';
+  return n.toLocaleString();
+};
+
+// ── Toast ─────────────────────────────────────────────────────
+function Toast({ toasts }) {
+  return (
+    <div className="toast-container">
+      {toasts.map(t => (
+        <div key={t.id} className={`toast ${t.type}`}>
+          <span className="toast-icon">{t.type === 'success' ? '✓' : '✕'}</span>
+          {t.message}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// ── Deposit Modal ─────────────────────────────────────────────
+function DepositModal({ onClose, onConfirm }) {
+  const [amount, setAmount]     = useState('');
+  const [currency, setCurrency] = useState('USD');
+  const [loading, setLoading]   = useState(false);
+
+  const handleSubmit = async () => {
+    if (!amount || isNaN(amount) || Number(amount) <= 0) return;
+    setLoading(true);
+    await onConfirm(Number(amount), currency);
+    setLoading(false);
+  };
+
+  return (
+    <div className="modal-overlay" onClick={e => e.target === e.currentTarget && onClose()}>
+      <div className="modal">
+        <button className="modal-close" onClick={onClose}>×</button>
+        <div className="modal-title">Add to Wallet</div>
+        <div className="modal-sub">Enter the amount you want to deposit</div>
+        <div className="form-group">
+          <label className="form-label">Amount</label>
+          <div className="input-wrap">
+            <span className="amount-prefix">$</span>
+            <input className="form-input with-prefix" type="number" placeholder="0.00"
+              value={amount} onChange={e => setAmount(e.target.value)} autoFocus />
+          </div>
+        </div>
+        <div className="form-group">
+          <label className="form-label">Currency</label>
+          <select className="form-select" value={currency} onChange={e => setCurrency(e.target.value)}>
+            <option value="USD">USD — US Dollar</option>
+            <option value="GBP">GBP — British Pound</option>
+            <option value="EUR">EUR — Euro</option>
+          </select>
+        </div>
+        <div className="modal-footer">
+          <button className="btn btn-secondary" onClick={onClose}>Cancel</button>
+          <button className="btn btn-primary" onClick={handleSubmit} disabled={loading || !amount}>
+            {loading ? 'Processing...' : 'Confirm Deposit'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Withdraw Modal ────────────────────────────────────────────
+function WithdrawModal({ balance, onClose, onConfirm }) {
+  const [amount, setAmount]     = useState('');
+  const [currency, setCurrency] = useState('USD');
+  const [loading, setLoading]   = useState(false);
+  const [error, setError]       = useState('');
+
+  const handleSubmit = async () => {
+    if (!amount || isNaN(amount) || Number(amount) <= 0) return;
+    if (Number(amount) > balance) { setError('Insufficient balance'); return; }
+    setLoading(true);
+    await onConfirm(Number(amount), currency);
+    setLoading(false);
+  };
+
+  return (
+    <div className="modal-overlay" onClick={e => e.target === e.currentTarget && onClose()}>
+      <div className="modal">
+        <button className="modal-close" onClick={onClose}>×</button>
+        <div className="modal-title">Withdraw Funds</div>
+        <div className="modal-sub">Available: <strong>{fmt(balance)}</strong></div>
+        <div className="form-group">
+          <label className="form-label">Amount</label>
+          <div className="input-wrap">
+            <span className="amount-prefix">$</span>
+            <input className="form-input with-prefix" type="number" placeholder="0.00"
+              value={amount} onChange={e => { setAmount(e.target.value); setError(''); }} autoFocus />
+          </div>
+          {error && <div style={{ color:'var(--red)', fontSize:12, marginTop:6 }}>{error}</div>}
+        </div>
+        <div className="form-group">
+          <label className="form-label">Currency</label>
+          <select className="form-select" value={currency} onChange={e => setCurrency(e.target.value)}>
+            <option value="USD">USD — US Dollar</option>
+            <option value="GBP">GBP — British Pound</option>
+            <option value="EUR">EUR — Euro</option>
+          </select>
+        </div>
+        <div className="modal-footer">
+          <button className="btn btn-secondary" onClick={onClose}>Cancel</button>
+          <button className="btn btn-primary" style={{ background:'var(--red)', color:'#fff' }}
+            onClick={handleSubmit} disabled={loading || !amount}>
+            {loading ? 'Processing...' : 'Confirm Withdrawal'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Add Bank Modal ────────────────────────────────────────────
+function AddBankModal({ onClose, onConfirm }) {
+  const [name, setName]       = useState('');
+  const [balance, setBalance] = useState('');
+  const [type, setType]       = useState('savings');
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = async () => {
+    if (!name.trim()) return;
+    setLoading(true);
+    await onConfirm({ name: name.trim(), balance: Number(balance) || 0, type });
+    setLoading(false);
+  };
+
+  return (
+    <div className="modal-overlay" onClick={e => e.target === e.currentTarget && onClose()}>
+      <div className="modal">
+        <button className="modal-close" onClick={onClose}>×</button>
+        <div className="modal-title">Add Bank Account</div>
+        <div className="modal-sub">Link a new bank account to your wallet</div>
+        <div className="form-group">
+          <label className="form-label">Bank Name</label>
+          <input className="form-input" placeholder="e.g. Chase Bank"
+            value={name} onChange={e => setName(e.target.value)} autoFocus />
+        </div>
+        <div className="form-row">
+          <div className="form-group">
+            <label className="form-label">Initial Balance</label>
+            <input className="form-input" type="number" placeholder="0"
+              value={balance} onChange={e => setBalance(e.target.value)} />
+          </div>
+          <div className="form-group">
+            <label className="form-label">Account Type</label>
+            <select className="form-select" value={type} onChange={e => setType(e.target.value)}>
+              <option value="savings">Savings</option>
+              <option value="current">Current</option>
+              <option value="investment">Investment</option>
+            </select>
+          </div>
+        </div>
+        <div className="modal-footer">
+          <button className="btn btn-secondary" onClick={onClose}>Cancel</button>
+          <button className="btn btn-primary" onClick={handleSubmit} disabled={loading || !name}>
+            {loading ? 'Adding...' : 'Add Account'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Bar Chart ─────────────────────────────────────────────────
+function WalletChart({ data }) {
+  const [hovered, setHovered] = useState(null);
+  const max = Math.max(...data.map(d => d.value));
+  const labels = ['Apr 9','Apr 19','Apr 29','May 9','May 19','May 30','Jun 9','Jun 19','Jun 30'];
+
+  return (
+    <div>
+      <div className="chart-container">
+        <div className="bar-chart">
+          {data.map((d, i) => {
+            const pct = (d.value / max) * 100;
+            const isHigh = pct > 70;
+            return (
+              <div key={i}
+                className={`bar ${!isHigh && hovered === null ? 'dim' : ''}`}
+                style={{ height:`${pct}%`, opacity: hovered !== null ? (hovered===i?1:0.35) : (isHigh?1:0.45) }}
+                onMouseEnter={() => setHovered(i)}
+                onMouseLeave={() => setHovered(null)}
+              />
+            );
+          })}
+        </div>
+      </div>
+      <div className="chart-labels">
+        {labels.map(l => <span key={l}>{l}</span>)}
+      </div>
+    </div>
+  );
+}
+
+// ── Account Card ──────────────────────────────────────────────
+function AccountCard({ account }) {
+  const isPos = account.change >= 0;
+  return (
+    <div className="account-card">
+      <div className="account-card-header">
+        <div className="account-name">{account.name}</div>
+        <div className="account-menu"><span/><span/><span/></div>
+      </div>
+      <div className="account-balance">{fmtCompact(account.balance)}</div>
+      <div className={`account-change ${isPos ? 'pos' : 'neg'}`}>
+        {isPos ? '+' : ''}{account.change} since last hour
+      </div>
+    </div>
+  );
+}
+
+// ── Transaction Item ──────────────────────────────────────────
+function TxItem({ tx }) {
+  const isDeposit = tx.type === 'deposit';
+  return (
+    <div className="tx-item">
+      <div className="tx-left">
+        <div className="tx-label">{tx.label}</div>
+        <div className="tx-amount-row">
+          <span className={`tx-amount ${isDeposit ? 'pos' : 'neg'}`}>
+            {isDeposit ? '+' : '-'}{fmtCompact(tx.amount)}
+          </span>
+          <span className="tx-currency">{tx.currency}</span>
+        </div>
+        <div className="tx-date">{fmtDate(tx.date)}</div>
+      </div>
+      <span className={`tx-badge ${tx.status}`}>{tx.status}</span>
+    </div>
+  );
+}
+
+// ── Navbar ────────────────────────────────────────────────────
+function Navbar({ activeNav, setActiveNav }) {
+  const [search, setSearch] = useState('');
+  return (
+    <nav className="navbar">
+      <div className="nav-brand">
+        <div className="nav-avatar">AK</div>
+        <span className="nav-name">Alicia Koch</span>
+        <span className="nav-badge">5</span>
+      </div>
+      <div className="nav-links">
+        {['Home','Customers','Settings'].map(l => (
+          <button key={l} className={`nav-link ${activeNav===l?'active':''}`}
+            onClick={() => setActiveNav(l)}>{l}</button>
+        ))}
+      </div>
+      <div className="nav-search">
+        <span style={{ color:'var(--text3)', fontSize:14 }}>⌕</span>
+        <input placeholder="Search..." value={search} onChange={e => setSearch(e.target.value)} />
+      </div>
+    </nav>
+  );
+}
+
+// ── Main App ──────────────────────────────────────────────────
+function App() {
+  const [state, setState]     = useState(INITIAL_STATE);
+  const [activeNav, setActiveNav] = useState('Home');
+  const [modal, setModal]     = useState(null);
+  const [toasts, setToasts]   = useState([]);
+
+  // Load live data from backend on mount
+  useEffect(() => {
+    fetch(`${API}/wallet`)
+      .then(r => r.json())
+      .then(d => { if (d.success) setState(prev => ({ ...prev, wallet: { ...prev.wallet, ...d.data } })); })
+      .catch(() => {});
+
+    fetch(`${API}/banks`)
+      .then(r => r.json())
+      .then(d => { if (d.success) setState(prev => ({ ...prev, bankAccounts: d.data })); })
+      .catch(() => {});
+
+    fetch(`${API}/transactions`)
+      .then(r => r.json())
+      .then(d => { if (d.success) setState(prev => ({ ...prev, transactions: d.data.transactions })); })
+      .catch(() => {});
+  }, []);
+
+  const showToast = (message, type = 'success') => {
+    const id = uid();
+    setToasts(prev => [...prev, { id, message, type }]);
+    setTimeout(() => setToasts(prev => prev.filter(t => t.id !== id)), 3500);
+  };
+
+  // ── Deposit ────────────────────────────────────────────────
+  const handleDeposit = async (amount, currency) => {
+    try {
+      const res  = await fetch(`${API}/wallet/deposit`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ amount, currency }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setState(prev => ({
+          ...prev,
+          wallet: { ...prev.wallet, totalBalance: data.data.newBalance },
+          transactions: [data.data.transaction, ...prev.transactions],
+        }));
+        setModal(null);
+        showToast(`Deposited ${fmt(amount, currency)} successfully`);
+      } else {
+        showToast(data.message || 'Deposit failed', 'error');
+      }
+    } catch (err) {
+      showToast('Failed to connect to server', 'error');
+    }
+  };
+
+  // ── Withdraw ───────────────────────────────────────────────
+  const handleWithdraw = async (amount, currency) => {
+    try {
+      const res  = await fetch(`${API}/wallet/withdraw`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ amount, currency }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setState(prev => ({
+          ...prev,
+          wallet: { ...prev.wallet, totalBalance: data.data.newBalance },
+          transactions: [data.data.transaction, ...prev.transactions],
+        }));
+        setModal(null);
+        showToast(`Withdrawn ${fmt(amount, currency)} successfully`);
+      } else {
+        showToast(data.message || 'Withdrawal failed', 'error');
+      }
+    } catch (err) {
+      showToast('Failed to connect to server', 'error');
+    }
+  };
+
+  // ── Add Bank ───────────────────────────────────────────────
+  const handleAddBank = async ({ name, balance, type }) => {
+    try {
+      const res  = await fetch(`${API}/banks`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, balance, type }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setState(prev => ({ ...prev, bankAccounts: [...prev.bankAccounts, data.data] }));
+        setModal(null);
+        showToast(`${name} added successfully`);
+      } else {
+        showToast(data.message || 'Failed to add account', 'error');
+      }
+    } catch (err) {
+      showToast('Failed to connect to server', 'error');
+    }
+  };
+
+  return (
+    <div className="app">
+      <Navbar activeNav={activeNav} setActiveNav={setActiveNav} />
+
+      <div className="main">
+        {/* LEFT COLUMN */}
+        <div className="col-left">
+
+          {/* Balance Card */}
+          <div className="card">
+            <div className="balance-label">Total Balance</div>
+            <div className="balance-amount">
+              <span>$</span>
+              {state.wallet.totalBalance.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
+            </div>
+            <div className="balance-change">+20.1% from last month</div>
+            <div className="action-btns">
+              <button className="btn btn-primary"  onClick={() => setModal('deposit')}>＋ Add to wallet</button>
+              <button className="btn btn-secondary" onClick={() => setModal('withdraw')}>↑ Withdraw</button>
+              <button className="btn btn-outline"  onClick={() => setModal('addBank')}>＋ Add New Account</button>
+            </div>
+            <div className="stats-row">
+              <div className="stat-item">
+                <div className="stat-label">Referral</div>
+                <div className="stat-value">{state.wallet.referralBalance.toLocaleString()}</div>
+                <div className="stat-sub" style={{color:'var(--accent)'}}>+20.1% from last month</div>
+              </div>
+              <div className="stat-divider"/>
+              <div className="stat-item" style={{paddingLeft:16}}>
+                <div className="stat-label">Bonus</div>
+                <div className="stat-value">{state.wallet.bonusBalance.toLocaleString()}</div>
+                <div className="stat-sub" style={{color:'var(--accent)'}}>+20.1% from last month</div>
+              </div>
+            </div>
+          </div>
+
+          {/* Bank Accounts */}
+          <div className="card">
+            <div className="card-header">
+              <div className="card-title">Associated Bank Accounts</div>
+              <button className="more-btn"><span/><span/><span/></button>
+            </div>
+            {state.bankAccounts.length === 0 ? (
+              <div className="empty-state">
+                <div className="empty-state-icon">🏦</div>
+                No bank accounts linked yet.
+              </div>
+            ) : (
+              <div className="accounts-grid">
+                {state.bankAccounts.map(a => <AccountCard key={a.id} account={a}/>)}
+              </div>
+            )}
+          </div>
+
+          {/* Wallet Accounts */}
+          <div className="card">
+            <div className="card-header">
+              <div className="card-title">Wallet Accounts</div>
+              <button className="more-btn"><span/><span/><span/></button>
+            </div>
+            <div className="accounts-grid">
+              {state.walletAccounts.map(a => <AccountCard key={a.id} account={a}/>)}
+            </div>
+          </div>
+
+        </div>
+
+        {/* RIGHT COLUMN */}
+        <div className="col-right">
+
+          {/* Chart */}
+          <div className="card">
+            <div className="card-header">
+              <div>
+                <div className="card-title">Overall Wallet Chart</div>
+                <div className="chart-subtitle">Showing your wallet balances over time</div>
+              </div>
+            </div>
+            <WalletChart data={state.chartData}/>
+          </div>
+
+          {/* Transactions */}
+          <div className="card">
+            <div className="card-header">
+              <div className="card-title">Transaction History</div>
+              <button className="more-btn"><span/><span/><span/></button>
+            </div>
+            {state.transactions.length === 0 ? (
+              <div className="empty-state">
+                <div className="empty-state-icon">📋</div>
+                No transactions yet.
+              </div>
+            ) : (
+              <div className="tx-list">
+                {state.transactions.map(tx => <TxItem key={tx.id} tx={tx}/>)}
+              </div>
+            )}
+          </div>
+
+        </div>
+      </div>
+
+      {/* Modals */}
+      {modal === 'deposit'  && <DepositModal  onClose={() => setModal(null)} onConfirm={handleDeposit}/>}
+      {modal === 'withdraw' && <WithdrawModal balance={state.wallet.totalBalance} onClose={() => setModal(null)} onConfirm={handleWithdraw}/>}
+      {modal === 'addBank'  && <AddBankModal  onClose={() => setModal(null)} onConfirm={handleAddBank}/>}
+
+      <Toast toasts={toasts}/>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
